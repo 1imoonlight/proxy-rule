@@ -11,7 +11,7 @@ set -euo pipefail
 SRC_BASE="https://github.com/DustinWin/geoip/releases/download/ips"
 OUT_DIR="rule/noresolve"
 # 名称:最少行数。低于下限视为上游异常（截断、空文件），拒绝覆盖。
-LISTS="privateip:20 cnip:5000 mediaip:300 telegramip:8"
+LISTS="privateip:20 cnip:5000 telegramip:8"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
