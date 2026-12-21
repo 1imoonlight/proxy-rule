@@ -1,0 +1,5 @@
+# 自定义直连域名（供 Surge / mihomo / Loon 共同引用）
+# 每行一条，支持 DOMAIN,example.com（精确匹配）与 DOMAIN-SUFFIX,example.com（匹配主域及子域）
+DOMAIN-SUFFIX,pltplt.com
+DOMAIN-SUFFIX,switchbl.com
+DOMAIN-SUFFIX,sntp.me
