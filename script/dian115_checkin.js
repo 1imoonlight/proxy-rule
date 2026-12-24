@@ -21,9 +21,24 @@ const CF_COOKIES = /^(__cf_bm|cf_clearance|_cfuvid|__cflb)$/;
 
 /* ------------------------------ 字节工具 ------------------------------ */
 
-/** 字符串转 UTF-8 字节数组。 */
+/** 字符串转 UTF-8 字节数组（不依赖 TextEncoder 或已废弃的 unescape）。 */
 function utf8(str) {
-  return Uint8Array.from(unescape(encodeURIComponent(str)), (c) => c.charCodeAt(0));
+  const out = [];
+  for (let i = 0; i < str.length; i++) {
+    let cp = str.charCodeAt(i);
+    if (cp >= 0xd800 && cp <= 0xdbff && i + 1 < str.length) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        cp = 0x10000 + ((cp - 0xd800) << 10) + (next - 0xdc00);
+        i++;
+      }
+    }
+    if (cp < 0x80) out.push(cp);
+    else if (cp < 0x800) out.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    else if (cp < 0x10000) out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    else out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+  }
+  return Uint8Array.from(out);
 }
 
 /** 拼接多个字节数组（Uint8Array 或普通数组）。 */
@@ -212,13 +227,25 @@ function pointAdd(p1, p2) {
   return [X3, Y3, mod(H * Z1 * Z2, P)];
 }
 
-/** 计算 k·G，返回仿射坐标 [x, y]。 */
-function multiplyG(k) {
-  let R = INFINITY;
+let G_TABLE = null;
+
+/** 生成 4-bit 固定窗口预计算表 [0G..15G]，降低重复签名耗时。 */
+function getGTable() {
+  if (G_TABLE) return G_TABLE;
   const G = [GX, GY, 1n];
-  for (let i = 255; i >= 0; i--) {
-    R = pointDouble(R);
-    if ((k >> BigInt(i)) & 1n) R = pointAdd(R, G);
+  G_TABLE = [INFINITY, G];
+  for (let i = 2; i < 16; i++) G_TABLE[i] = pointAdd(G_TABLE[i - 1], G);
+  return G_TABLE;
+}
+
+/** 计算 k·G（4-bit 固定窗口），返回仿射坐标 [x, y]。 */
+function multiplyG(k) {
+  const table = getGTable();
+  let R = INFINITY;
+  for (let shift = 252; shift >= 0; shift -= 4) {
+    if (R[2] !== 0n) R = pointDouble(pointDouble(pointDouble(pointDouble(R))));
+    const w = Number((k >> BigInt(shift)) & 15n);
+    if (w !== 0) R = pointAdd(R, table[w]);
   }
   const zi = invert(R[2], P);
   const zi2 = mod(zi * zi, P);
@@ -304,7 +331,8 @@ function mergeSetCookie(jar, headers) {
       if (i <= 0) continue;
       const k = pair.slice(0, i).trim();
       const v = pair.slice(i + 1).trim();
-      if (v === "" || /;\s*max-age=0\b/i.test(item)) delete jar[k];
+      const maxAge = item.match(/;\s*max-age\s*=\s*(-?\d+)\b/i);
+      if (v === "" || (maxAge && Number(maxAge[1]) <= 0)) delete jar[k];
       else jar[k] = v;
     }
   }
@@ -383,7 +411,10 @@ function describe(res) {
 async function establishBrowserSession(ctx) {
   ctx.proof = null;
   const challenge = await request(ctx, "GET", "/auth/browser-challenge");
-  const c = challenge.json || {};
+  if (challenge.error || challenge.status !== 200 || !challenge.json) {
+    throw new Error("获取浏览器挑战失败：" + describe(challenge));
+  }
+  const c = challenge.json;
   if (c.enabled !== false && c.proof) ctx.proof = String(c.proof);
   const jwk = { kty: "EC", crv: "P-256", x: ctx.key.x, y: ctx.key.y };
   const session = await request(ctx, "POST", "/auth/browser-session", { public_jwk: jwk });

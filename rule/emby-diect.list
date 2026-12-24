@@ -1,3 +1,6 @@
+# Emby 直连域名（文件名 diect 为历史拼写，为兼容已有订阅链接暂不重命名）
+# 原先混入的 rds.aliyuncs.com / jetbrains.com / account-cn.alibabacloud.com 已归入 work.list
+# akile.io / test-ipv6.com 已归入 direct.list
 DOMAIN,hka-emby.aliz.work
 DOMAIN,hgemby.qzz.io
 DOMAIN,my.microsoftpersonalcontent.com
@@ -6,11 +9,6 @@ DOMAIN,yinhai.aiinyue.com
 DOMAIN,ftp.efreightech.com
 DOMAIN,proxyemby.dpdns.org
 DOMAIN-SUFFIX,lilyemby.cc
-DOMAIN-SUFFIX,rds.aliyuncs.com
 DOMAIN-SUFFIX,dnscf.dpdns.org
 DOMAIN-SUFFIX,uhdnow.com
-DOMAIN-SUFFIX,jetbrains.com
 DOMAIN-SUFFIX,nubebelle.cn
-DOMAIN-SUFFIX,akile.io
-DOMAIN-SUFFIX,test-ipv6.com
-DOMAIN,account-cn.alibabacloud.com

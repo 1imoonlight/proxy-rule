@@ -1,0 +1,61 @@
+name: check
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "rule/*.list"
+      - "script/**"
+      - ".github/scripts/**"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "rule/*.list"
+      - "script/**"
+      - ".github/scripts/**"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 校验规则文件格式与去重
+        run: python3 .github/scripts/check-rules.py
+
+      - name: 校验 JS 脚本语法
+        run: |
+          for f in script/*.js; do
+            node --check "$f"
+          done
+
+      - name: 校验 Shell 脚本语法
+        run: |
+          bash -n .github/scripts/sync-ip-rules.sh
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck .github/scripts/sync-ip-rules.sh
+          fi
+
+      - name: 校验 Loon 插件元数据
+        run: |
+          python3 - <<'PY'
+          import glob, sys
+          ok = True
+          for path in sorted(glob.glob("script/*.lpx")):
+              with open(path, encoding="utf-8") as f:
+                  text = f.read()
+              for marker in ("#!name", "[Script]", "[MITM]"):
+                  if marker not in text:
+                      print(f"{path}: 缺少 {marker}", file=sys.stderr)
+                      ok = False
+          if not ok:
+              sys.exit(1)
+          print("插件元数据校验通过")
+          PY

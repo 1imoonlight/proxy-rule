@@ -1,3 +1,5 @@
+# 工作相关直连域名
 DOMAIN-SUFFIX,rds.aliyuncs.com
 DOMAIN-SUFFIX,jetbrains.com
+DOMAIN,account-cn.alibabacloud.com
 DOMAIN,account-cn-s.alibabacloud.com

@@ -21,6 +21,20 @@ function header(name) {
   return "";
 }
 
+// 仅用于判断是否包含非 Cloudflare 的会话 Cookie，防止匿名请求覆盖登录态（实际保存仍保留完整 Cookie）
+const CF_COOKIES = /^(__cf_bm|cf_clearance|_cfuvid|__cflb)$/;
+
+/** 判断 Cookie 字符串是否至少包含一个非空、非 Cloudflare 的条目。 */
+function hasNonCfCookie(cookieStr) {
+  return cookieStr.split(";").some((part) => {
+    const i = part.indexOf("=");
+    if (i <= 0) return false;
+    const name = part.slice(0, i).trim();
+    const val = part.slice(i + 1).trim();
+    return val !== "" && !CF_COOKIES.test(name);
+  });
+}
+
 /** 值非空且与已存值不同才写入，返回是否写入。 */
 function save(value, storeKey) {
   if (!value || value === $persistentStore.read(storeKey)) return false;
@@ -30,7 +44,7 @@ function save(value, storeKey) {
 const cookie = header("cookie");
 const ua = header("user-agent");
 
-if (cookie && ua) {
+if (cookie && ua && hasNonCfCookie(cookie)) {
   const first = !$persistentStore.read(STORE_COOKIE);
   const cookieChanged = save(cookie, STORE_COOKIE);
   const uaChanged = save(ua, STORE_UA);

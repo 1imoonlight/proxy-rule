@@ -4,7 +4,7 @@
 # 用途：Loon 订阅行没有规则集级别的 no-resolve 开关，上游文件每行又不带该标记，
 #       域名未命中域名规则时会为了匹配这些 IP 规则先做本地 DNS 解析（DNS 泄露）。
 # 用法：在仓库根目录执行 bash .github/scripts/sync-ip-rules.sh
-# 契约：任一文件下载失败、出现非 IP-CIDR/IP-CIDR6 行、或行数低于下限时非零退出，
+# 契约：任一文件下载失败、出现非 IP-CIDR/IP-CIDR6 行、行数低于下限、或相对已有文件骤降超过 30% 时非零退出，
 #       且不改动 rule/noresolve/ 下已有文件（全部校验通过后才整体替换）。
 set -euo pipefail
 
@@ -21,6 +21,8 @@ for item in $LISTS; do
   min=${item##*:}
   curl -fsSL --retry 3 --max-time 120 -o "$tmp/$name.src" "$SRC_BASE/$name.list"
   awk -F, -v min="$min" -v name="$name" '
+    { sub(/\r$/, "") }
+    /^[[:space:]]*(#|$)/ { next }
     ($1 != "IP-CIDR" && $1 != "IP-CIDR6") \
       || $2 !~ /^[0-9a-fA-F:.]+\/[0-9]+$/ \
       || !(NF == 2 || (NF == 3 && $3 == "no-resolve")) {
@@ -28,7 +30,12 @@ for item in $LISTS; do
       bad = 1
       exit 1
     }
-    { print $1 "," $2 ",no-resolve"; n++ }
+    {
+      line = $1 "," $2 ",no-resolve"
+      if (seen[line]++) next
+      print line
+      n++
+    }
     END {
       if (bad) exit 1
       if (n < min) {
@@ -37,6 +44,16 @@ for item in $LISTS; do
       }
     }
   ' "$tmp/$name.src" > "$tmp/$name.list"
+
+  if [ -f "$OUT_DIR/$name.list" ]; then
+    old_n=$(wc -l < "$OUT_DIR/$name.list" | tr -d ' ')
+    new_n=$(wc -l < "$tmp/$name.list" | tr -d ' ')
+    # 允许小幅调整，但拒绝相对已有文件骤降超过 30% 的异常截断
+    if [ "$old_n" -gt 0 ] && [ $((new_n * 100)) -lt $((old_n * 70)) ]; then
+      printf "%s: 新文件 %d 行，较现有 %d 行骤降超过 30%%，拒绝覆盖\n" "$name" "$new_n" "$old_n" >&2
+      exit 1
+    fi
+  fi
 done
 
 mkdir -p "$OUT_DIR"

@@ -1,4 +1,8 @@
+# AI 规则补充集（补充上游 AI 规则集未覆盖或需固定走 AI 策略组的域名）
+# Claude / Anthropic 使用的 Datadog 遥测域名
 DOMAIN-SUFFIX,datadoghq.com
-DOMAIN-KEYWORD,datadoghq
+DOMAIN-SUFFIX,datadoghq.eu
+# 有意固定走 AI 策略组（若调整策略组归属再迁移至 proxy.list）
 DOMAIN-SUFFIX,glados.cloud
+# Claude 官方短链域名（DustinWin/ai.list 未收录）
 DOMAIN-SUFFIX,clau.de

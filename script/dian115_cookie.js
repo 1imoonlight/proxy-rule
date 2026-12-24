@@ -13,7 +13,7 @@ const CF_COOKIES = /^(__cf_bm|cf_clearance|_cfuvid|__cflb)$/;
 /** 大小写不敏感地读取请求头（HTTP/2 下头名是小写）。 */
 function header(name) {
   for (const k in $request.headers) {
-    if (k.toLowerCase() === name) return String($request.headers[k] || "");
+    if (k.toLowerCase() === name) return String($request.headers[k] || "").trim();
   }
   return "";
 }
@@ -21,18 +21,23 @@ function header(name) {
 const cookie = header("cookie")
   .split(";")
   .map((s) => s.trim())
-  .filter((s) => s.includes("=") && !CF_COOKIES.test(s.slice(0, s.indexOf("=")).trim()))
+  .filter((s) => {
+    const i = s.indexOf("=");
+    if (i <= 0) return false;
+    const name = s.slice(0, i).trim();
+    const val = s.slice(i + 1).trim();
+    return val !== "" && !CF_COOKIES.test(name);
+  })
   .join("; ");
+const ua = header("user-agent");
 
 const saved = $persistentStore.read(STORE_COOKIE);
-if (cookie && cookie !== saved) {
+if (cookie && ua && (cookie !== saved || ua !== $persistentStore.read(STORE_UA))) {
   $persistentStore.write(cookie, STORE_COOKIE);
+  $persistentStore.write(ua, STORE_UA);
   // 只在首次抓到时提醒，避免站点轮换 Cookie 时频繁弹通知
   if (!saved) $notification.post("MADOW 签到", "Cookie 抓取成功", "定时任务将用此登录态签到");
-  console.log("dian115 Cookie 已更新");
+  console.log("dian115 Cookie/UA 已更新");
 }
-
-const ua = header("user-agent");
-if (ua && ua !== $persistentStore.read(STORE_UA)) $persistentStore.write(ua, STORE_UA);
 
 $done({});

@@ -23,9 +23,12 @@ function request(ctx, method, path, payload) {
     Accept: "application/json, text/plain, */*",
     Origin: HOST,
     Referer: HOST + "/console/checkin",
+    "Sec-Fetch-Site": "same-origin",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Dest": "empty",
   };
   // 单次 10s：签到 + 查剩余天数最坏 20s，留在插件 cron 的 30s 超时内
-  const opts = { url: HOST + "/api" + path, headers, timeout: 10000, "auto-cookie": false };
+  const opts = { url: HOST + "/api" + path, headers, timeout: 10000, alpn: "h2", "auto-cookie": false };
   if (payload !== undefined) {
     headers["Content-Type"] = "application/json;charset=UTF-8";
     opts.body = JSON.stringify(payload);
@@ -83,7 +86,7 @@ async function main() {
   } else {
     const balance = d.list && d.list.length > 0 ? `积分 ${Math.round(Number(d.list[0].balance))}` : "";
     const streak = d.streak != null ? `连签 ${d.streak} 天` : "";
-    const days = await leftDays(ctx);
+    const days = d.code === 0 || d.code === 1 ? await leftDays(ctx) : null;
     const detail = [d.message, balance, streak, days !== null && `剩余 ${days} 天`].filter(Boolean).join(" · ");
     const subtitle = d.code === 0 ? "签到成功" : d.code === 1 ? "今日已签到" : "签到未成功";
     $notification.post(TITLE, subtitle, detail);

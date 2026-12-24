@@ -24,10 +24,24 @@ const TITLE = "NodeSeek 签到";
 
 /** 纯 JS SHA-1，输入按 UTF-8 编码，返回小写 hex（Loon 脚本环境没有 crypto.subtle）。 */
 function sha1Hex(str) {
-  const bytes = unescape(encodeURIComponent(str));
+  const bytes = [];
+  for (let i = 0; i < str.length; i++) {
+    let cp = str.charCodeAt(i);
+    if (cp >= 0xd800 && cp <= 0xdbff && i + 1 < str.length) {
+      const next = str.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        cp = 0x10000 + ((cp - 0xd800) << 10) + (next - 0xdc00);
+        i++;
+      }
+    }
+    if (cp < 0x80) bytes.push(cp);
+    else if (cp < 0x800) bytes.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    else if (cp < 0x10000) bytes.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    else bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+  }
   const len = bytes.length;
   const words = [];
-  for (let i = 0; i < len; i++) words[i >> 2] |= bytes.charCodeAt(i) << (24 - (i % 4) * 8);
+  for (let i = 0; i < len; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
   words[len >> 2] |= 0x80 << (24 - (len % 4) * 8);
   words[(((len + 8) >> 6) + 1) * 16 - 1] = len * 8;
 
@@ -58,7 +72,7 @@ function sha1Hex(str) {
 /** 大小写不敏感地读取 signedPost 结果里的响应头。 */
 function responseHeader(res, name) {
   for (const k in res.headers || {}) {
-    if (k.toLowerCase() === name) return String(res.headers[k] || "");
+    if (k.toLowerCase() === name) return String(res.headers[k] || "").trim();
   }
   return "";
 }
@@ -116,6 +130,10 @@ async function negotiate(ctx, url) {
     res = await signedPost(ctx, url);
     const newKey = res.error ? "" : responseHeader(res, "refract-key-update");
     if (!newKey) return res;
+    if (newKey === ctx.key) {
+      res.refractKeyUnchanged = true;
+      return res;
+    }
     console.log("refract-key 已过期，换新 key 重发");
     ctx.key = newKey;
     $persistentStore.write(newKey, STORE_KEY);
@@ -131,6 +149,7 @@ function isBlockedPage(res) {
 /** 把失败响应压成一行可读描述。 */
 function describe(res) {
   if (res.error) return "网络错误：" + res.error;
+  if (res.refractKeyUnchanged) return "服务端下发的 refract-key 与当前相同，停止重试";
   // 只有重试用尽时最后一次响应才仍带 refract-key-update
   if (responseHeader(res, "refract-key-update")) return `连续 ${MAX_KEY_RETRY} 次被要求更换 refract-key，签名协商失败`;
   if (res.json) return `HTTP ${res.status} ${res.json.message || JSON.stringify(res.json).slice(0, 120)}`;

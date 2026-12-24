@@ -14,7 +14,7 @@ const CF_COOKIES = /^(__cf_bm|cf_clearance|_cfuvid|__cflb)$/;
 /** 大小写不敏感地读取请求头（HTTP/2 下头名是小写）。 */
 function header(name) {
   for (const k in $request.headers) {
-    if (k.toLowerCase() === name) return String($request.headers[k] || "");
+    if (k.toLowerCase() === name) return String($request.headers[k] || "").trim();
   }
   return "";
 }
@@ -22,7 +22,13 @@ function header(name) {
 const cookie = header("cookie")
   .split(";")
   .map((s) => s.trim())
-  .filter((s) => s.includes("=") && !CF_COOKIES.test(s.slice(0, s.indexOf("=")).trim()))
+  .filter((s) => {
+    const i = s.indexOf("=");
+    if (i <= 0) return false;
+    const name = s.slice(0, i).trim();
+    const val = s.slice(i + 1).trim();
+    return val !== "" && !CF_COOKIES.test(name);
+  })
   .join("; ");
 const ua = header("user-agent");
 

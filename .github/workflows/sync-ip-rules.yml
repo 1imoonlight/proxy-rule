@@ -15,6 +15,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
@@ -28,7 +29,12 @@ jobs:
             echo "无变化"
             exit 0
           fi
+          summary=$(for f in rule/noresolve/*.list; do
+            printf "%s: %s, " "$(basename "$f" .list)" "$(wc -l < "$f" | tr -d ' ')"
+          done | sed 's/, $//')
+          stat=$(git diff --cached --shortstat | sed 's/^ *//')
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: sync DustinWin IP rule sets with no-resolve"
-          git push
+          git commit -m "chore: sync DustinWin IP rule sets ($summary)" -m "$stat"
+          git pull --rebase --autostash origin main
+          git push origin main
