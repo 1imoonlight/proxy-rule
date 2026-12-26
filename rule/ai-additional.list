@@ -4,3 +4,9 @@ DOMAIN-SUFFIX,datadoghq.com
 DOMAIN-SUFFIX,datadoghq.eu
 # Claude 官方短链域名（DustinWin/ai.list 未收录）
 DOMAIN-SUFFIX,clau.de
+# 登录验证与支付/核验域名，与 Claude 主站保持同一出口避免分裂
+DOMAIN-SUFFIX,challenges.cloudflare.com
+DOMAIN-SUFFIX,hcaptcha.com
+DOMAIN-SUFFIX,stripe.com
+DOMAIN-SUFFIX,stripe.network
+DOMAIN-SUFFIX,withpersona.com
