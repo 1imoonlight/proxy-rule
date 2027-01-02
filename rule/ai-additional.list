@@ -1,15 +1,19 @@
 # AI 规则补充集（补充上游 AI 规则集未覆盖或需固定走 AI 策略组的域名）
-# Claude / Anthropic 使用的 Datadog 遥测域名
+# Claude / Anthropic 使用的 Datadog 遥测域名（含独立注册域 browser-intake-datadoghq.com）
 DOMAIN-SUFFIX,datadoghq.com
 DOMAIN-SUFFIX,datadoghq.eu
-# Claude 官方短链域名（DustinWin/ai.list 未收录）
-DOMAIN-SUFFIX,clau.de
-# 登录验证与支付/核验域名，与 Claude 主站保持同一出口避免分裂
+DOMAIN-SUFFIX,browser-intake-datadoghq.com
+# 登录验证与支付/核验域名，与主站保持同一出口避免风控分裂
 DOMAIN-SUFFIX,challenges.cloudflare.com
 DOMAIN-SUFFIX,hcaptcha.com
+DOMAIN-SUFFIX,arkoselabs.com
 DOMAIN-SUFFIX,stripe.com
 DOMAIN-SUFFIX,stripe.network
 DOMAIN-SUFFIX,withpersona.com
-# Claude Code 遥测与特性开关域名，避免落入默认策略走香港
+# Claude Code 遥测与特性开关域名，避免落入默认策略或被 ads 误杀
 DOMAIN-SUFFIX,sentry.io
 DOMAIN-SUFFIX,statsigapi.net
+DOMAIN-SUFFIX,featuregates.org
+# Google Code Assist / Antigravity 边缘域（其余主域已由 DustinWin/ai.mrs 覆盖）
+DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com
+DOMAIN-SUFFIX,codeassist.google.com
