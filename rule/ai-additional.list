@@ -10,3 +10,6 @@ DOMAIN-SUFFIX,hcaptcha.com
 DOMAIN-SUFFIX,stripe.com
 DOMAIN-SUFFIX,stripe.network
 DOMAIN-SUFFIX,withpersona.com
+# Claude Code 遥测与特性开关域名，避免落入默认策略走香港
+DOMAIN-SUFFIX,sentry.io
+DOMAIN-SUFFIX,statsigapi.net
