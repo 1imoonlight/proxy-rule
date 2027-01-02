@@ -19,6 +19,7 @@ script/                   Loon 插件（.lpx）与配套 Cookie 抓取 / 签到�
 | 文件 | 用途 | 备注 |
 | --- | --- | --- |
 | `rule/direct.list` | 自定义直连域名 | 供 Surge / mihomo / Loon 共同引用 |
+| `rule/wechat.list` | 微信直连域名 | 精简后的纯微信域名，去除冗余 IP 关键字与重叠子域 |
 | `rule/proxy.list` | 自定义代理域名 | — |
 | `rule/work.list` | 工作相关直连域名 | 包含 JetBrains、阿里云中国区等 |
 | `rule/ai-additional.list` | AI 规则补充集 | 补充上游 AI 规则集未收录或需固定走 AI 策略组的域名 |
